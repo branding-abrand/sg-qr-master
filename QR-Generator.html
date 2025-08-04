@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SG QR Master</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { text-align: center; }
+    h2 { text-align: center; font-size: 14px; margin-top: -10px; }
+    .container { display: flex; flex-wrap: wrap; gap: 40px; justify-content: space-between; }
+    .section { flex: 1; min-width: 300px; max-width: 500px; }
+    label, input, select, button { display: block; width: 100%; margin: 5px 0; padding: 8px; }
+    .qr-container { text-align: center; }
+    canvas { border: 1px solid #ccc; margin-top: 10px; width: 250px; height: 250px; }
+  </style>
+</head>
+<body>
+  <h1>SG QR Master</h1>
+  <h2>developed by Alba</h2>
+
+  <div class="container">
+    <!-- vCard QR Code Generator -->
+    <div class="section">
+      <h3>vCard QR Generator</h3>
+      <input type="file" id="photoInput" accept="image/*" />
+      <input type="text" id="firstName" placeholder="First Name" />
+      <input type="text" id="lastName" placeholder="Last Name" />
+      <input type="text" id="company" placeholder="Company" />
+
+      <input type="text" id="phoneValue" placeholder="Phone Number" />
+      <select id="phoneType">
+        <option value="CELL">Mobile</option>
+        <option value="HOME">Home</option>
+        <option value="WORK">Work</option>
+      </select>
+
+      <input type="email" id="emailValue" placeholder="Email" />
+      <select id="emailType">
+        <option value="INTERNET;HOME">Personal</option>
+        <option value="INTERNET;HOME">Home</option>
+        <option value="INTERNET;WORK">Work</option>
+      </select>
+
+      <input type="url" id="urlValue" placeholder="URL" />
+      <select id="urlType">
+        <option value="HOME">Homepage</option>
+        <option value="HOME">Home</option>
+        <option value="WORK">Work</option>
+      </select>
+
+      <input type="text" id="addressValue" placeholder="Address" />
+      <select id="addressType">
+        <option value="HOME">Home</option>
+        <option value="WORK">Work</option>
+        <option value="SCHOOL">School</option>
+      </select>
+
+      <select id="formatSelect1">
+        <option value="png">PNG</option>
+        <option value="jpeg">JPEG</option>
+        <option value="pdf">PDF</option>
+      </select>
+
+      <button onclick="generateVCardQR()">Generate QR</button>
+
+      <div class="qr-container">
+        <canvas id="vcardCanvas"></canvas>
+        <button onclick="downloadQR('vcardCanvas', 'formatSelect1')">Download QR</button>
+      </div>
+    </div>
+
+    <!-- URL QR Code Generator -->
+    <div class="section">
+      <h3>URL QR Generator</h3>
+      <input type="text" id="urlOnly" placeholder="Enter URL" />
+      <select id="formatSelect2">
+        <option value="png">PNG</option>
+        <option value="jpeg">JPEG</option>
+        <option value="pdf">PDF</option>
+      </select>
+      <button onclick="generateURLQR()">Generate QR</button>
+
+      <div class="qr-container">
+        <canvas id="urlCanvas"></canvas>
+        <button onclick="downloadQR('urlCanvas', 'formatSelect2')">Download QR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function generateVCardQR() {
+      const firstName = document.getElementById('firstName').value.trim();
+      const lastName = document.getElementById('lastName').value.trim();
+      const company = document.getElementById('company').value.trim();
+
+      const phoneValue = document.getElementById('phoneValue').value.trim();
+      const phoneType = document.getElementById('phoneType').value;
+
+      const emailValue = document.getElementById('emailValue').value.trim();
+      const emailType = document.getElementById('emailType').value;
+
+      const urlValue = document.getElementById('urlValue').value.trim();
+      const urlType = document.getElementById('urlType').value;
+
+      const addressValue = document.getElementById('addressValue').value.trim();
+      const addressType = document.getElementById('addressType').value;
+
+      let vcardData = `BEGIN:VCARD\nVERSION:3.0\n`;
+      vcardData += `N:${lastName};${firstName}\n`;
+      vcardData += `FN:${firstName} ${lastName}\n`;
+      if(company) vcardData += `ORG:${company}\n`;
+      if (phoneValue) vcardData += `TEL;TYPE=${phoneType}:${phoneValue}\n`;
+      if (emailValue) vcardData += `EMAIL;TYPE=${emailType}:${emailValue}\n`;
+      if (urlValue) vcardData += `URL;TYPE=${urlType}:${urlValue}\n`;
+      if (addressValue) vcardData += `ADR;TYPE=${addressType}:;;${addressValue};;;;\n`;
+      vcardData += `END:VCARD`;
+
+      QRCode.toCanvas(document.getElementById('vcardCanvas'), vcardData, { width: 250, height: 250 }, function (error) {
+        if (error) console.error(error);
+      });
+    }
+
+    function generateURLQR() {
+      const urlData = document.getElementById('urlOnly').value.trim();
+      if (!urlData) {
+        alert('Please enter a URL');
+        return;
+      }
+      QRCode.toCanvas(document.getElementById('urlCanvas'), urlData, { width: 250, height: 250 }, function (error) {
+        if (error) console.error(error);
+      });
+    }
+
+    function downloadQR(canvasId, formatSelectId) {
+      const canvas = document.getElementById(canvasId);
+      const format = document.getElementById(formatSelectId).value;
+      const scale = 1800 / 250; // scale to 1800x1800 px
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = 1800;
+      tempCanvas.height = 1800;
+      const ctx = tempCanvas.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.drawImage(canvas, 0, 0);
+
+      if (format === 'pdf') {
+        // PDF export requires jsPDF or other library (simplified here)
+        alert('PDF download is not supported in this demo.');
+        return;
+      } else {
+        const link = document.createElement('a');
+        link.download = `qr_code.${format}`;
+        link.href = tempCanvas.toDataURL(`image/${format}`);
+        link.click();
+      }
+    }
+  </script>
+</body>
+</html>
